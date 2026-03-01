@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="sq" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Eksploroni njesine qendrore te kompjuterit (CPU) permes nje simulimi 3D interaktiv">
+  <title>CPU Explorer 3D - Simulim Edukativ</title><!-- Element SDK -->
+  <script src="/_sdk/element_sdk.js"></script><!-- Three.js for 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script><!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'space': ['Space Grotesk', 'sans-serif'],
+                        'mono': ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+  <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #6366f1, #8b5cf6);
+            border-radius: 4px;
+        }
+        
+        /* Smooth transitions */
+        .smooth-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Glow effects */
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+        }
+        
+        .glow-blue {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        /* Loading animation */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.4; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        .loading-pulse {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        /* Floating animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #d946ef);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* 3D Canvas container */
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        #canvas-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
+        /* Chat animations */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Typing indicator */
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+        
+        .typing-dot {
+            animation: typing 1.4s ease-in-out infinite;
+        }
+        
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        /* Component highlight */
+        .component-highlight {
+            transition: all 0.3s ease;
+        }
+        
+        .component-highlight:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.5);
+        }
+        
+        /* Section styling */
+        section {
+            min-height: 100%;
+            padding: 80px 20px 40px;
+        }
+        
+        /* Navbar glass effect */
+        .nav-glass {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-slate-900 text-white overflow-x-hidden">
+  <div id="app" class="h-full overflow-auto"><!-- ===== NAVBAR ===== -->
+   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 nav-glass bg-slate-900/80 border-b border-slate-700/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+     <div class="flex items-center justify-between h-16"><!-- Logo -->
+      <div class="flex items-center space-x-3">
+       <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+       </div><span id="site-title" class="text-xl font-bold gradient-text">CPU Explorer 3D</span>
+      </div><!-- Desktop Navigation -->
+      <div class="hidden md:flex items-center space-x-1"><a href="#home" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Home</a> <a href="#simulation" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Simulimi 3D</a> <a href="#about" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Rreth CPU</a> <a href="#contact" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Kontakt</a>
+      </div><!-- Right side buttons -->
+      <div class="flex items-center space-x-3"><!-- Language Toggle --> <button id="lang-toggle" class="p-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 smooth-transition" title="Ndrysho gjuhen"> <span class="text-sm font-medium">???? SQ</span> </button> <!-- Dark/Light Mode Toggle --> <button id="theme-toggle" class="p-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 smooth-transition" title="Ndrysho temen">
+        <svg id="moon-icon" class="w-5 h-5 text-yellow-400" fill="currentColor" viewbox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+        </svg>
+        <svg id="sun-icon" class="w-5 h-5 text-yellow-400 hidden" fill="currentColor" viewbox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
+        </svg></button> <!-- Mobile menu button --> <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 smooth-transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg></button>
+      </div>
+     </div><!-- Mobile Navigation -->
+     <div id="mobile-menu" class="md:hidden hidden pb-4">
+      <div class="flex flex-col space-y-2"><a href="#home" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Home</a> <a href="#simulation" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Simulimi 3D</a> <a href="#about" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Rreth CPU</a> <a href="#contact" class="nav-link px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 smooth-transition">Kontakt</a>
+      </div>
+     </div>
+    </div>
+   </nav><!-- ===== HOME SECTION ===== -->
+   <section id="home" class="relative flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900"><!-- Background decoration -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+     <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl"></div>
+     <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
+    </div>
+    <div class="relative z-10 max-w-6xl mx-auto text-center px-4"><!-- Animated CPU Icon -->
+     <div class="mb-8 float-animation">
+      <div class="w-32 h-32 mx-auto rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 p-1 glow-purple">
+       <div class="w-full h-full rounded-3xl bg-slate-900 flex items-center justify-center">
+        <svg class="w-16 h-16 text-indigo-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+       </div>
+      </div>
+     </div>
+     <h1 id="welcome-title" class="text-4xl md:text-6xl font-bold mb-6"><span class="gradient-text">Mire se vini ne boten e CPU!</span></h1>
+     <p class="text-xl md:text-2xl text-slate-400 mb-8 max-w-3xl mx-auto" data-lang="sq">Eksploroni njesine qendrore te kompjuterit permes nje pervoje 3D interaktive dhe edukative</p>
+     <div class="flex flex-col sm:flex-row items-center justify-center gap-4"><a href="#simulation" class="group px-8 py-4 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl font-semibold text-lg smooth-transition hover:shadow-lg hover:shadow-indigo-500/30 hover:scale-105"> <span class="flex items-center gap-2"> <span data-lang="sq">Fillo Simulimin</span>
+        <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg></span> </a> <a href="#about" class="px-8 py-4 border border-slate-600 rounded-xl font-semibold text-lg hover:bg-slate-800/50 smooth-transition"> <span data-lang="sq">Meso me shume</span> </a>
+     </div><!-- Stats -->
+     <div class="mt-16 grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div class="p-4 rounded-xl bg-slate-800/30 border border-slate-700/30">
+       <div class="text-3xl font-bold gradient-text">
+        5+
+       </div>
+       <div class="text-slate-400 text-sm" data-lang="sq">
+        Komponente
+       </div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-800/30 border border-slate-700/30">
+       <div class="text-3xl font-bold gradient-text">
+        3D
+       </div>
+       <div class="text-slate-400 text-sm" data-lang="sq">
+        Interaktiv
+       </div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-800/30 border border-slate-700/30">
+       <div class="text-3xl font-bold gradient-text">
+        AI
+       </div>
+       <div class="text-slate-400 text-sm" data-lang="sq">
+        ChatBot
+       </div>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-800/30 border border-slate-700/30">
+       <div class="text-3xl font-bold gradient-text">
+        8
+       </div>
+       <div class="text-slate-400 text-sm" data-lang="sq">
+        Mesim
+       </div>
+      </div>
+     </div>
+    </div><!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+     <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+     </svg>
+    </div>
+   </section><!-- ===== 3D SIMULATION SECTION ===== -->
+   <section id="simulation" class="relative bg-slate-900">
+    <div class="max-w-7xl mx-auto px-4">
+     <div class="text-center mb-8">
+      <h2 class="text-3xl md:text-4xl font-bold mb-4"><span class="gradient-text" data-lang="sq">Simulimi 3D i CPU</span></h2>
+      <p class="text-slate-400" data-lang="sq">Klikoni dhe terhiqni per te rrotulluar • Scroll per zoom • Klikoni komponentet per detaje</p>
+     </div>
+     <div class="grid lg:grid-cols-3 gap-6"><!-- 3D Canvas Area -->
+      <div class="lg:col-span-2">
+       <div class="relative rounded-2xl bg-slate-800/50 border border-slate-700/50 overflow-hidden" style="height: 500px;"><!-- Loading Screen -->
+        <div id="loading-screen" class="absolute inset-0 bg-slate-900 flex items-center justify-center z-10">
+         <div class="text-center">
+          <div class="w-20 h-20 mx-auto mb-4 loading-pulse">
+           <svg class="w-full h-full text-indigo-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+           </svg>
+          </div>
+          <p class="text-slate-400" data-lang="sq">Duke ngarkuar modelin 3D...</p>
+          <div class="w-48 h-1 bg-slate-700 rounded-full mt-4 mx-auto overflow-hidden">
+           <div id="loading-progress" class="h-full bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+         </div>
+        </div><!-- Three.js Canvas Container -->
+        <div id="canvas-container"></div><!-- Controls overlay -->
+        <div class="absolute bottom-4 left-4 flex gap-2"><button id="reset-view" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 smooth-transition" title="Rikthe pamjen">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg></button> <button id="toggle-autorotate" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 smooth-transition" title="Auto-rrotullim">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg></button> <button id="explode-view" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 smooth-transition" title="Hap njesine">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg></button>
+        </div>
+       </div>
+      </div><!-- Component Info Panel -->
+      <div class="lg:col-span-1">
+       <div class="rounded-2xl bg-slate-800/50 border border-slate-700/50 p-6 h-full">
+        <h3 class="text-xl font-bold mb-4 gradient-text" data-lang="sq">Informacion</h3>
+        <div id="component-info" class="space-y-4">
+         <div class="p-4 rounded-xl bg-slate-700/30 border border-slate-600/30">
+          <p class="text-slate-400 text-sm" data-lang="sq">Klikoni mbi nje komponent ne modelin 3D per te pare detaje te hollesishme.</p>
+         </div><!-- Component list -->
+         <div class="space-y-2"><button class="component-btn w-full p-3 rounded-xl bg-slate-700/30 border border-slate-600/30 text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="motherboard">
+           <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center"><span class="text-xl">??</span>
+           </div>
+           <div>
+            <div class="font-medium">
+             Motherboard
+            </div>
+            <div class="text-xs text-slate-400" data-lang="sq">
+             Bordi kryesor
+            </div>
+           </div></button> <button class="component-btn w-full p-3 rounded-xl bg-slate-700/30 border border-slate-600/30 text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="cpu">
+           <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center"><span class="text-xl">??</span>
+           </div>
+           <div>
+            <div class="font-medium">
+             CPU
+            </div>
+            <div class="text-xs text-slate-400" data-lang="sq">
+             Procesori
+            </div>
+           </div></button> <button class="component-btn w-full p-3 rounded-xl bg-slate-700/30 border border-slate-600/30 text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="ram">
+           <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center"><span class="text-xl">??</span>
+           </div>
+           <div>
+            <div class="font-medium">
+             RAM
+            </div>
+            <div class="text-xs text-slate-400" data-lang="sq">
+             Memoria
+            </div>
+           </div></button> <button class="component-btn w-full p-3 rounded-xl bg-slate-700/30 border border-slate-600/30 text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="storage">
+           <div class="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center"><span class="text-xl">??</span>
+           </div>
+           <div>
+            <div class="font-medium">
+             SSD/HDD
+            </div>
+            <div class="text-xs text-slate-400" data-lang="sq">
+             Ruajtja
+            </div>
+           </div></button> <button class="component-btn w-full p-3 rounded-xl bg-slate-700/30 border border-slate-600/30 text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="psu">
+           <div class="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center"><span class="text-xl">?</span>
+           </div>
+           <div>
+            <div class="font-medium">
+             Power Supply
+            </div>
+            <div class="text-xs text-slate-400" data-lang="sq">
+             Furnizuesi
+            </div>
+           </div></button>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section><!-- ===== ABOUT CPU SECTION ===== -->
+   <section id="about" class="bg-gradient-to-b from-slate-900 to-indigo-950">
+    <div class="max-w-6xl mx-auto px-4">
+     <div class="text-center mb-12">
+      <h2 class="text-3xl md:text-4xl font-bold mb-4"><span class="gradient-text" data-lang="sq">Rreth Njesise Qendrore</span></h2>
+      <p class="text-slate-400 max-w-2xl mx-auto" data-lang="sq">Mesoni se si funksionon "truri" i kompjuterit tuaj dhe çdo komponent qe e ben ate te punoje.</p>
+     </div>
+     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- CPU Card -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-indigo-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">CPU (Procesori)</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">"Truri" i kompjuterit. Ekzekuton udhezimet dhe kryen llogaritje miliona here ne sekonde.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• Shpejtesia: 3-5 GHz</li>
+        <li>• Berthama: 4-16+</li>
+        <li>• Cache: L1, L2, L3</li>
+       </ul>
+      </div><!-- Motherboard Card -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-green-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">Motherboard</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">Bordi kryesor qe lidh te gjithe komponentet dhe mundeson komunikimin mes tyre.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• Slote PCIe</li>
+        <li>• Slote RAM</li>
+        <li>• Porta SATA/M.2</li>
+       </ul>
+      </div><!-- RAM Card -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-blue-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">RAM (Memoria)</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">Memoria e perkohshme ku ruhen te dhenat qe CPU ka nevoje menjehere.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• DDR4/DDR5</li>
+        <li>• 8GB - 128GB</li>
+        <li>• 3200-6000 MHz</li>
+       </ul>
+      </div><!-- Storage Card -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-orange-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">SSD / HDD</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">Ruajtja e perhershme e te dhenave, programeve dhe sistemit operativ.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• SSD NVMe: 7000 MB/s</li>
+        <li>• HDD: 150 MB/s</li>
+        <li>• Kapacitet: 256GB-8TB</li>
+       </ul>
+      </div><!-- PSU Card -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-red-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">Power Supply</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">Furnizuesi me energji elektrike. Konverton AC ne DC per komponentet.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• Fuqi: 500W-1500W</li>
+        <li>• Efikasitet: 80+ Gold</li>
+        <li>• Modular/Semi-Modular</li>
+       </ul>
+      </div><!-- GPU Card (Bonus) -->
+      <div class="group p-6 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:border-purple-500/50 smooth-transition component-highlight">
+       <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+       </div>
+       <h3 class="text-xl font-bold mb-2">GPU (Grafika)</h3>
+       <p class="text-slate-400 text-sm mb-4" data-lang="sq">Procesor grafik per paraqitje vizuale, lojera dhe llogaritje paralele.</p>
+       <ul class="text-sm text-slate-500 space-y-1">
+        <li>• VRAM: 8-24GB</li>
+        <li>• CUDA/Stream cores</li>
+        <li>• Ray Tracing</li>
+       </ul>
+      </div>
+     </div>
+    </div>
+   </section><!-- ===== CONTACT SECTION ===== -->
+   <section id="contact" class="bg-slate-900">
+    <div class="max-w-4xl mx-auto px-4">
+     <div class="text-center mb-12">
+      <h2 class="text-3xl md:text-4xl font-bold mb-4"><span class="gradient-text" data-lang="sq">Na Kontaktoni</span></h2>
+      <p class="text-slate-400" data-lang="sq">Keni pyetje ose sugjerime? Na dergoni nje mesazh!</p>
+     </div>
+     <div class="rounded-2xl bg-slate-800/50 border border-slate-700/50 p-8">
+      <form id="contact-form" class="space-y-6">
+       <div class="grid md:grid-cols-2 gap-6">
+        <div><label for="name" class="block text-sm font-medium text-slate-300 mb-2" data-lang="sq">Emri</label> <input type="text" id="name" name="name" required class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none smooth-transition text-white placeholder-slate-400" placeholder="Emri juaj">
+        </div>
+        <div><label for="email" class="block text-sm font-medium text-slate-300 mb-2">Email</label> <input type="email" id="email" name="email" required class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none smooth-transition text-white placeholder-slate-400" placeholder="email@shembull.com">
+        </div>
+       </div>
+       <div><label for="subject" class="block text-sm font-medium text-slate-300 mb-2" data-lang="sq">Subjekti</label> <input type="text" id="subject" name="subject" required class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none smooth-transition text-white placeholder-slate-400" placeholder="Tema e mesazhit">
+       </div>
+       <div><label for="message" class="block text-sm font-medium text-slate-300 mb-2" data-lang="sq">Mesazhi</label> <textarea id="message" name="message" rows="5" required class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none smooth-transition text-white placeholder-slate-400 resize-none" placeholder="Shkruani mesazhin tuaj ketu..."></textarea>
+       </div><button type="submit" class="w-full py-4 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl font-semibold text-lg smooth-transition hover:shadow-lg hover:shadow-indigo-500/30 hover:scale-[1.02] flex items-center justify-center gap-2"> <span data-lang="sq">Dergo Mesazhin</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+        </svg></button>
+      </form><!-- Success message (hidden by default) -->
+      <div id="form-success" class="hidden mt-6 p-4 rounded-xl bg-green-500/20 border border-green-500/30 text-green-400 text-center"><span data-lang="sq">? Mesazhi u dergua me sukses! Faleminderit!</span>
+      </div>
+     </div>
+    </div>
+   </section><!-- ===== FOOTER ===== -->
+   <footer class="bg-slate-900 border-t border-slate-800 py-8">
+    <div class="max-w-6xl mx-auto px-4 text-center">
+     <div class="flex items-center justify-center gap-3 mb-4">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+       <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+       </svg>
+      </div><span class="text-lg font-bold gradient-text">CPU Explorer 3D</span>
+     </div>
+     <p class="text-slate-500 text-sm" data-lang="sq">© 2024 CPU Explorer 3D. Krijuar per qellime edukative.</p>
+    </div>
+   </footer><!-- ===== CHATBOT ===== -->
+   <div id="chatbot-container" class="fixed bottom-6 right-6 z-50"><!-- Chat Toggle Button --> <button id="chat-toggle" class="w-14 h-14 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/30 flex items-center justify-center smooth-transition hover:scale-110">
+     <svg id="chat-icon" class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+     </svg>
+     <svg id="close-icon" class="w-7 h-7 text-white hidden" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+     </svg></button> <!-- Chat Window -->
+    <div id="chat-window" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl overflow-hidden"><!-- Chat Header -->
+     <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center"><span class="text-xl">??</span>
+      </div>
+      <div>
+       <h4 class="font-semibold">CPU Assistant</h4>
+       <p class="text-xs text-indigo-200" data-lang="sq">Pyesni çfaredo rreth CPU</p>
+      </div>
+     </div><!-- Chat Messages -->
+     <div id="chat-messages" class="h-80 overflow-y-auto p-4 space-y-4"><!-- Welcome message will be added by JS -->
+     </div><!-- Chat Input -->
+     <div class="p-4 border-t border-slate-700 bg-slate-800/80">
+      <form id="chat-form" class="flex gap-2"><input type="text" id="chat-input" class="flex-1 px-4 py-2 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none smooth-transition text-white placeholder-slate-400 text-sm" placeholder="Shkruani pyetjen tuaj..."> <button type="submit" class="px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl smooth-transition hover:opacity-90">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+        </svg></button>
+      </form>
+     </div>
+    </div>
+   </div><!-- Component Detail Modal -->
+   <div id="component-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" id="modal-backdrop"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+     <div class="relative max-w-lg w-full bg-slate-800 rounded-2xl border border-slate-700 shadow-2xl p-6"><button id="close-modal" class="absolute top-4 right-4 p-2 rounded-lg hover:bg-slate-700 smooth-transition">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+      <div id="modal-content"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // ====================================
+        // CONFIGURATION & STATE MANAGEMENT
+        // ====================================
+        
+        const defaultConfig = {
+            site_title: 'CPU Explorer 3D',
+            welcome_message: 'Mire se vini ne boten e CPU!',
+            primary_color: '#6366f1',
+            secondary_color: '#8b5cf6',
+            background_color: '#0f172a',
+            text_color: '#e2e8f0',
+            surface_color: '#1e293b'
+        };
+        
+        let config = { ...defaultConfig };
+        let currentLang = 'sq';
+        let isDarkMode = true;
+        
+        // ====================================
+        // COMPONENT DATA (Knowledge Base)
+        // ====================================
+        
+        const componentData = {
+            motherboard: {
+                name: 'Motherboard (Bordi Kryesor)',
+                icon: '??',
+                color: '#22c55e',
+                description: {
+                    sq: 'Motherboard eshte komponenti qendror qe lidh te gjithe pjeset e kompjuterit. Ai permban socket-in e CPU-se, slote per RAM, PCIe slots per GPU dhe karta te tjera, si dhe lidhje SATA/M.2 per storage.',
+                    en: 'The motherboard is the central component connecting all computer parts. It contains the CPU socket, RAM slots, PCIe slots for GPU and other cards, and SATA/M.2 connections for storage.'
+                },
+                specs: {
+                    sq: ['Socket: LGA 1700, AM5', 'Chipset: Intel Z790, AMD X670', 'RAM Slots: 2-8', 'PCIe Slots: x16, x4, x1', 'Form Factor: ATX, mATX, ITX'],
+                    en: ['Socket: LGA 1700, AM5', 'Chipset: Intel Z790, AMD X670', 'RAM Slots: 2-8', 'PCIe Slots: x16, x4, x1', 'Form Factor: ATX, mATX, ITX']
+                }
+            },
+            cpu: {
+                name: 'CPU (Procesori)',
+                icon: '??',
+                color: '#6366f1',
+                description: {
+                    sq: 'CPU (Central Processing Unit) eshte "truri" i kompjuterit. Ai ekzekuton udhezimet e programeve, kryen llogaritje matematikore dhe logjike, dhe menaxhon te dhenat. CPU-te moderne kane shume berthama per perpunim paralel.',
+                    en: 'CPU (Central Processing Unit) is the "brain" of the computer. It executes program instructions, performs mathematical and logical calculations, and manages data. Modern CPUs have multiple cores for parallel processing.'
+                },
+                specs: {
+                    sq: ['Shpejtesia: 3.0 - 5.8 GHz', 'Berthama: 4-24 cores', 'Thread: 8-48 threads', 'Cache: L1, L2, L3 (up to 96MB)', 'TDP: 65W - 253W'],
+                    en: ['Speed: 3.0 - 5.8 GHz', 'Cores: 4-24 cores', 'Threads: 8-48 threads', 'Cache: L1, L2, L3 (up to 96MB)', 'TDP: 65W - 253W']
+                }
+            },
+            ram: {
+                name: 'RAM (Memoria)',
+                icon: '??',
+                color: '#3b82f6',
+                description: {
+                    sq: 'RAM (Random Access Memory) eshte memoria e perkohshme ku ruhen te dhenat qe CPU ka nevoje menjehere. Sa me shume RAM, aq me shume programe mund te ekzekutohen njekohesisht pa ngadalesim.',
+                    en: 'RAM (Random Access Memory) is temporary memory storing data the CPU needs immediately. More RAM means more programs can run simultaneously without slowdown.'
+                },
+                specs: {
+                    sq: ['Lloji: DDR4, DDR5', 'Shpejtesia: 3200-6400 MHz', 'Kapacitet: 8GB-128GB', 'Latenca: CL14-CL40', 'Tensioni: 1.1V-1.35V'],
+                    en: ['Type: DDR4, DDR5', 'Speed: 3200-6400 MHz', 'Capacity: 8GB-128GB', 'Latency: CL14-CL40', 'Voltage: 1.1V-1.35V']
+                }
+            },
+            storage: {
+                name: 'SSD/HDD (Ruajtja)',
+                icon: '??',
+                color: '#f97316',
+                description: {
+                    sq: 'Storage perfshin SSD (Solid State Drive) dhe HDD (Hard Disk Drive). SSD jane shume me te shpejte dhe pa pjese levizese, ndersa HDD ofrojne kapacitet me te madh me kosto me te ulet.',
+                    en: 'Storage includes SSD (Solid State Drive) and HDD (Hard Disk Drive). SSDs are much faster with no moving parts, while HDDs offer larger capacity at lower cost.'
+                },
+                specs: {
+                    sq: ['SSD NVMe: 7000 MB/s lexim', 'SSD SATA: 550 MB/s', 'HDD: 150-200 MB/s', 'Kapacitet: 256GB-8TB', 'Jetegjatesia: 1.5M-2M ore'],
+                    en: ['SSD NVMe: 7000 MB/s read', 'SSD SATA: 550 MB/s', 'HDD: 150-200 MB/s', 'Capacity: 256GB-8TB', 'Lifespan: 1.5M-2M hours']
+                }
+            },
+            psu: {
+                name: 'Power Supply (Furnizuesi)',
+                icon: '?',
+                color: '#ef4444',
+                description: {
+                    sq: 'PSU (Power Supply Unit) konverton energjine elektrike AC nga priza ne DC qe perdorin komponentet. Cilesia dhe fuqia e PSU jane kritike per stabilitetin e sistemit.',
+                    en: 'PSU (Power Supply Unit) converts AC power from the outlet to DC power used by components. PSU quality and wattage are critical for system stability.'
+                },
+                specs: {
+                    sq: ['Fuqia: 450W-1600W', 'Efikasitet: 80+ Bronze/Gold/Platinum', 'Modularitet: Full/Semi/Non', 'Mbrojje: OVP, UVP, OCP, SCP', 'Jetegjatesia: 5-10 vjet'],
+                    en: ['Wattage: 450W-1600W', 'Efficiency: 80+ Bronze/Gold/Platinum', 'Modularity: Full/Semi/Non', 'Protection: OVP, UVP, OCP, SCP', 'Lifespan: 5-10 years']
+                }
+            }
+        };
+        
+        // ====================================
+        // CHATBOT FAQ DATABASE
+        // ====================================
+        
+        const faqDatabase = {
+            // Greeting patterns
+            greetings: ['pershendetje', 'hello', 'hi', 'çkemi', 'tungjatjeta', 'miredita'],
+            
+            // Question patterns and answers
+            questions: [
+                {
+                    patterns: ['çfare', 'cpu', 'procesor', 'what is cpu'],
+                    answer: {
+                        sq: 'CPU (Central Processing Unit) eshte "truri" i kompjuterit. Ai ekzekuton te gjitha udhezimet dhe llogaritjet. Shpejtesia matet ne GHz dhe ka shume berthama (cores) per pune paralele.',
+                        en: 'CPU (Central Processing Unit) is the "brain" of the computer. It executes all instructions and calculations. Speed is measured in GHz and has multiple cores for parallel work.'
+                    }
+                },
+                {
+                    patterns: ['ram', 'memoria', 'memory'],
+                    answer: {
+                        sq: 'RAM eshte memoria e perkohshme ku ruhen te dhenat aktive. Sa me shume RAM (8GB, 16GB, 32GB), aq me mire per multitasking. DDR5 eshte gjenerata me e re.',
+                        en: 'RAM is temporary memory storing active data. More RAM (8GB, 16GB, 32GB) is better for multitasking. DDR5 is the newest generation.'
+                    }
+                },
+                {
+                    patterns: ['motherboard', 'bord', 'main board'],
+                    answer: {
+                        sq: 'Motherboard eshte bordi qendror qe lidh te gjithe komponentet. Ka socket per CPU, slote per RAM, PCIe per GPU, dhe lidhje per storage.',
+                        en: 'Motherboard is the central board connecting all components. Has CPU socket, RAM slots, PCIe for GPU, and storage connections.'
+                    }
+                },
+                {
+                    patterns: ['ssd', 'hdd', 'storage', 'ruajtje', 'disk'],
+                    answer: {
+                        sq: 'SSD (Solid State Drive) eshte shume me i shpejte se HDD tradicional. NVMe SSD arrin 7000 MB/s, ndersa HDD vetem 150 MB/s. SSD ka jetegjatesi me te madhe.',
+                        en: 'SSD (Solid State Drive) is much faster than traditional HDD. NVMe SSD reaches 7000 MB/s, while HDD only 150 MB/s. SSD has longer lifespan.'
+                    }
+                },
+                {
+                    patterns: ['psu', 'power', 'energji', 'furnizim'],
+                    answer: {
+                        sq: 'PSU (Power Supply Unit) furnizon sistemin me energji elektrike. Duhet te zgjidhni fuqi te mjaftueshme (500W-850W zakonisht) dhe efikasitet 80+ Gold per kursim energjie.',
+                        en: 'PSU (Power Supply Unit) provides electrical power to the system. Choose sufficient wattage (usually 500W-850W) and 80+ Gold efficiency for energy savings.'
+                    }
+                },
+                {
+                    patterns: ['gpu', 'grafik', 'video', 'graphics'],
+                    answer: {
+                        sq: 'GPU (Graphics Processing Unit) trajton grafiken dhe paraqitjen vizuale. E rendesishme per lojera, video editing, dhe aplikacione 3D. NVIDIA dhe AMD jane prodhuesit kryesore.',
+                        en: 'GPU (Graphics Processing Unit) handles graphics and visual display. Important for gaming, video editing, and 3D applications. NVIDIA and AMD are main manufacturers.'
+                    }
+                },
+                {
+                    patterns: ['core', 'berthama', 'thread'],
+                    answer: {
+                        sq: 'Berthama (cores) jane njesi te pavarura perpunimi brenda CPU. Me shume berthama = me shume pune paralele. Threads jane "fillje" virtuale qe shtojne efikasitetin.',
+                        en: 'Cores are independent processing units within CPU. More cores = more parallel work. Threads are virtual "threads" that increase efficiency.'
+                    }
+                },
+                {
+                    patterns: ['cache', 'l1', 'l2', 'l3'],
+                    answer: {
+                        sq: 'Cache eshte memorie shume e shpejte brenda CPU-se. L1 eshte me e shpejte por me e vogel, L3 eshte me e ngadalte por me e madhe. Ruan te dhena qe aksessohen shpesh.',
+                        en: 'Cache is very fast memory inside the CPU. L1 is fastest but smallest, L3 is slower but larger. Stores frequently accessed data.'
+                    }
+                },
+                {
+                    patterns: ['ghz', 'shpejtesi', 'frekuence', 'speed', 'frequency'],
+                    answer: {
+                        sq: 'GHz (Gigahertz) mat shpejtesine e CPU. 1 GHz = 1 miliard cikle ne sekonde. CPU moderne operojne ne 3-5 GHz. Turbo Boost rrit shpejtesine perkohesisht.',
+                        en: 'GHz (Gigahertz) measures CPU speed. 1 GHz = 1 billion cycles per second. Modern CPUs operate at 3-5 GHz. Turbo Boost temporarily increases speed.'
+                    }
+                },
+                {
+                    patterns: ['simulim', '3d', 'model', 'simulation'],
+                    answer: {
+                        sq: 'Ky website ofron simulim 3D interaktiv te komponenteve te kompjuterit. Mund te rrotulloni modelin, zoomoni, dhe klikoni mbi çdo komponent per informacion te detajuar.',
+                        en: 'This website offers interactive 3D simulation of computer components. You can rotate the model, zoom, and click on each component for detailed information.'
+                    }
+                },
+                {
+                    patterns: ['ndihme', 'help', 'si', 'how'],
+                    answer: {
+                        sq: 'Mund te me pyesni per: CPU, RAM, Motherboard, SSD/HDD, PSU, GPU, ose çdo komponent tjeter. Gjithashtu mund te navigoni ne seksionin "Simulimi 3D" per pervoje interaktive!',
+                        en: 'You can ask me about: CPU, RAM, Motherboard, SSD/HDD, PSU, GPU, or any other component. You can also navigate to "3D Simulation" section for interactive experience!'
+                    }
+                }
+            ]
+        };
+        
+        // ====================================
+        // THREE.JS 3D SCENE SETUP
+        // ====================================
+        
+        let scene, camera, renderer, controls;
+        let components = {};
+        let isExploded = false;
+        let autoRotate = true;
+        let selectedComponent = null;
+        
+        function init3DScene() {
+            const container = document.getElementById('canvas-container');
+            const loadingScreen = document.getElementById('loading-screen');
+            const progressBar = document.getElementById('loading-progress');
+            
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(
+                45,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(8, 6, 8);
+            
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambientLight);
+            
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1);
+            mainLight.position.set(10, 10, 5);
+            mainLight.castShadow = true;
+            scene.add(mainLight);
+            
+            const fillLight = new THREE.DirectionalLight(0x6366f1, 0.3);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+            
+            const backLight = new THREE.DirectionalLight(0x8b5cf6, 0.2);
+            backLight.position.set(0, -5, -10);
+            scene.add(backLight);
+            
+            // Simulate loading progress
+            let progress = 0;
+            const loadingInterval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(loadingInterval);
+                    setTimeout(() => {
+                        loadingScreen.style.opacity = '0';
+                        setTimeout(() => {
+                            loadingScreen.style.display = 'none';
+                        }, 300);
+                    }, 500);
+                }
+                progressBar.style.width = progress + '%';
+            }, 200);
+            
+            // Create computer components
+            createComponents();
+            
+            // Add orbit controls (manual implementation since we can't load OrbitControls module)
+            setupControls();
+            
+            // Raycaster for click detection
+            setupRaycaster();
+            
+            // Animation loop
+            animate();
+            
+            // Handle resize
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function createComponents() {
+            // Motherboard - main platform
+            const motherboardGeometry = new THREE.BoxGeometry(6, 0.2, 5);
+            const motherboardMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a472a,
+                metalness: 0.3,
+                roughness: 0.7
+            });
+            const motherboard = new THREE.Mesh(motherboardGeometry, motherboardMaterial);
+            motherboard.position.set(0, 0, 0);
+            motherboard.receiveShadow = true;
+            motherboard.userData = { type: 'motherboard', name: 'Motherboard' };
+            scene.add(motherboard);
+            components.motherboard = motherboard;
+            
+            // Add motherboard details (traces)
+            addMotherboardDetails(motherboard);
+            
+            // CPU with heatsink
+            const cpuGroup = new THREE.Group();
+            
+            const cpuBase = new THREE.BoxGeometry(1.5, 0.1, 1.5);
+            const cpuMaterial = new THREE.MeshStandardMaterial({
+                color: 0x6366f1,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const cpu = new THREE.Mesh(cpuBase, cpuMaterial);
+            cpu.position.set(0, 0.15, 0);
+            cpuGroup.add(cpu);
+            
+            // Heatsink
+            const heatsinkGeometry = new THREE.BoxGeometry(1.3, 0.8, 1.3);
+            const heatsinkMaterial = new THREE.MeshStandardMaterial({
+                color: 0x374151,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const heatsink = new THREE.Mesh(heatsinkGeometry, heatsinkMaterial);
+            heatsink.position.set(0, 0.6, 0);
+            cpuGroup.add(heatsink);
+            
+            // Heatsink fins
+            for (let i = 0; i < 10; i++) {
+                const finGeometry = new THREE.BoxGeometry(1.4, 0.05, 0.02);
+                const fin = new THREE.Mesh(finGeometry, heatsinkMaterial);
+                fin.position.set(0, 0.3 + i * 0.08, 0.6 - i * 0.02);
+                cpuGroup.add(fin);
+            }
+            
+            cpuGroup.position.set(-0.5, 0.1, 0);
+            cpuGroup.userData = { type: 'cpu', name: 'CPU' };
+            scene.add(cpuGroup);
+            components.cpu = cpuGroup;
+            
+            // RAM sticks (2 slots)
+            const ramGroup = new THREE.Group();
+            for (let i = 0; i < 2; i++) {
+                const ramGeometry = new THREE.BoxGeometry(0.15, 1.2, 3);
+                const ramMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x3b82f6,
+                    metalness: 0.6,
+                    roughness: 0.3
+                });
+                const ram = new THREE.Mesh(ramGeometry, ramMaterial);
+                ram.position.set(1.8 + i * 0.3, 0.7, 0);
+                ramGroup.add(ram);
+                
+                // RAM heatspreader pattern
+                const patternGeometry = new THREE.BoxGeometry(0.16, 0.1, 2.8);
+                const patternMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x1d4ed8,
+                    metalness: 0.7,
+                    roughness: 0.2
+                });
+                for (let j = 0; j < 6; j++) {
+                    const pattern = new THREE.Mesh(patternGeometry, patternMaterial);
+                    pattern.position.set(1.8 + i * 0.3, 0.4 + j * 0.18, 0);
+                    ramGroup.add(pattern);
+                }
+            }
+            ramGroup.userData = { type: 'ram', name: 'RAM' };
+            scene.add(ramGroup);
+            components.ram = ramGroup;
+            
+            // SSD/Storage
+            const storageGroup = new THREE.Group();
+            const ssdGeometry = new THREE.BoxGeometry(2.5, 0.2, 0.8);
+            const ssdMaterial = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                metalness: 0.5,
+                roughness: 0.4
+            });
+            const ssd = new THREE.Mesh(ssdGeometry, ssdMaterial);
+            ssd.position.set(-1.5, 0.2, 2);
+            storageGroup.add(ssd);
+            
+            // SSD label
+            const labelGeometry = new THREE.BoxGeometry(1.5, 0.21, 0.4);
+            const labelMaterial = new THREE.MeshStandardMaterial({
+                color: 0xfbbf24,
+                metalness: 0.3,
+                roughness: 0.5
+            });
+            const label = new THREE.Mesh(labelGeometry, labelMaterial);
+            label.position.set(-1.5, 0.21, 2);
+            storageGroup.add(label);
+            
+            storageGroup.userData = { type: 'storage', name: 'SSD' };
+            scene.add(storageGroup);
+            components.storage = storageGroup;
+            
+            // Power Supply Unit
+            const psuGroup = new THREE.Group();
+            const psuGeometry = new THREE.BoxGeometry(1.8, 1.2, 2.2);
+            const psuMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1f2937,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+            const psu = new THREE.Mesh(psuGeometry, psuMaterial);
+            psu.position.set(0, 0.7, -2.5);
+            psuGroup.add(psu);
+            
+            // PSU fan grill
+            const grillGeometry = new THREE.CylinderGeometry(0.5, 0.5, 0.1, 32);
+            const grillMaterial = new THREE.MeshStandardMaterial({
+                color: 0xef4444,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const grill = new THREE.Mesh(grillGeometry, grillMaterial);
+            grill.rotation.x = Math.PI / 2;
+            grill.position.set(0, 0.7, -1.35);
+            psuGroup.add(grill);
+            
+            // PSU cables (simplified)
+            const cableGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8);
+            const cableMaterial = new THREE.MeshStandardMaterial({
+                color: 0x000000,
+                roughness: 0.9
+            });
+            for (let i = 0; i < 4; i++) {
+                const cable = new THREE.Mesh(cableGeometry, cableMaterial);
+                cable.position.set(-0.3 + i * 0.2, 1.5, -2);
+                psuGroup.add(cable);
+            }
+            
+            psuGroup.userData = { type: 'psu', name: 'PSU' };
+            scene.add(psuGroup);
+            components.psu = psuGroup;
+            
+            // Add subtle glow effect to the scene
+            addGlowEffects();
+        }
+        
+        function addMotherboardDetails(motherboard) {
+            // PCIe slots
+            const slotGeometry = new THREE.BoxGeometry(3, 0.1, 0.3);
+            const slotMaterial = new THREE.MeshStandardMaterial({
+                color: 0x111827,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            
+            for (let i = 0; i < 3; i++) {
+                const slot = new THREE.Mesh(slotGeometry, slotMaterial);
+                slot.position.set(-1, 0.15, -1.5 + i * 0.8);
+                scene.add(slot);
+            }
+            
+            // Capacitors
+            const capGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.3, 16);
+            const capMaterial = new THREE.MeshStandardMaterial({
+                color: 0x059669,
+                metalness: 0.4,
+                roughness: 0.6
+            });
+            
+            const capPositions = [
+                [-2.5, 0.25, 1.5], [-2.2, 0.25, 1.5], [-2.5, 0.25, 1.8],
+                [2.5, 0.25, 1.5], [2.2, 0.25, 1.5], [2.5, 0.25, 1.8]
+            ];
+            
+            capPositions.forEach(pos => {
+                const cap = new THREE.Mesh(capGeometry, capMaterial);
+                cap.position.set(...pos);
+                scene.add(cap);
+            });
+            
+            // Chipset
+            const chipsetGeometry = new THREE.BoxGeometry(0.8, 0.15, 0.8);
+            const chipsetMaterial = new THREE.MeshStandardMaterial({
+                color: 0x374151,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const chipset = new THREE.Mesh(chipsetGeometry, chipsetMaterial);
+            chipset.position.set(1, 0.17, -1);
+            scene.add(chipset);
+        }
+        
+        function addGlowEffects() {
+            // Add point lights near key components for glow effect
+            const cpuGlow = new THREE.PointLight(0x6366f1, 0.5, 3);
+            cpuGlow.position.set(-0.5, 1, 0);
+            scene.add(cpuGlow);
+            
+            const ramGlow = new THREE.PointLight(0x3b82f6, 0.3, 2);
+            ramGlow.position.set(1.9, 1, 0);
+            scene.add(ramGlow);
+        }
+        
+        // Manual orbit controls implementation
+        let isMouseDown = false;
+        let mouseX = 0, mouseY = 0;
+        let targetRotationX = 0, targetRotationY = 0;
+        let cameraDistance = 12;
+        
+        function setupControls() {
+            const container = document.getElementById('canvas-container');
+            
+            container.addEventListener('mousedown', (e) => {
+                isMouseDown = true;
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            container.addEventListener('mousemove', (e) => {
+                if (isMouseDown) {
+                    const deltaX = e.clientX - mouseX;
+                    const deltaY = e.clientY - mouseY;
+                    
+                    targetRotationY += deltaX * 0.01;
+                    targetRotationX += deltaY * 0.01;
+                    targetRotationX = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, targetRotationX));
+                    
+                    mouseX = e.clientX;
+                    mouseY = e.clientY;
+                    autoRotate = false;
+                }
+            });
+            
+            container.addEventListener('mouseup', () => {
+                isMouseDown = false;
+            });
+            
+            container.addEventListener('mouseleave', () => {
+                isMouseDown = false;
+            });
+            
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                cameraDistance += e.deltaY * 0.01;
+                cameraDistance = Math.max(6, Math.min(20, cameraDistance));
+            });
+            
+            // Touch support
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isMouseDown = true;
+                    mouseX = e.touches[0].clientX;
+                    mouseY = e.touches[0].clientY;
+                }
+            });
+            
+            container.addEventListener('touchmove', (e) => {
+                if (isMouseDown && e.touches.length === 1) {
+                    const deltaX = e.touches[0].clientX - mouseX;
+                    const deltaY = e.touches[0].clientY - mouseY;
+                    
+                    targetRotationY += deltaX * 0.01;
+                    targetRotationX += deltaY * 0.01;
+                    targetRotationX = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, targetRotationX));
+                    
+                    mouseX = e.touches[0].clientX;
+                    mouseY = e.touches[0].clientY;
+                    autoRotate = false;
+                }
+            });
+            
+            container.addEventListener('touchend', () => {
+                isMouseDown = false;
+            });
+        }
+        
+        // Raycaster for component selection
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        
+        function setupRaycaster() {
+            const container = document.getElementById('canvas-container');
+            
+            container.addEventListener('click', (e) => {
+                if (isMouseDown) return; // Ignore if dragging
+                
+                const rect = container.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                
+                raycaster.setFromCamera(mouse, camera);
+                
+                const componentMeshes = Object.values(components).flatMap(c => 
+                    c.type === 'Group' ? c.children : [c]
+                );
+                
+                const intersects = raycaster.intersectObjects(componentMeshes, true);
+                
+                if (intersects.length > 0) {
+                    let component = intersects[0].object;
+                    
+                    // Find parent group if clicked on child
+                    while (component.parent && !component.userData.type) {
+                        component = component.parent;
+                    }
+                    
+                    if (component.userData.type) {
+                        selectComponent(component.userData.type);
+                    }
+                }
+            });
+        }
+        
+        function selectComponent(type) {
+            // Reset previous selection
+            Object.values(components).forEach(comp => {
+                if (comp.material) {
+                    comp.material.emissive = new THREE.Color(0x000000);
+                }
+            });
+            
+            // Highlight selected
+            const component = components[type];
+            if (component) {
+                if (component.material) {
+                    component.material.emissive = new THREE.Color(0x333333);
+                } else if (component.children) {
+                    component.children.forEach(child => {
+                        if (child.material) {
+                            child.material.emissive = new THREE.Color(0x333333);
+                        }
+                    });
+                }
+            }
+            
+            selectedComponent = type;
+            showComponentInfo(type);
+            
+            // Update button states
+            document.querySelectorAll('.component-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600/30', 'border-indigo-500');
+                if (btn.dataset.component === type) {
+                    btn.classList.add('bg-indigo-600/30', 'border-indigo-500');
+                }
+            });
+        }
+        
+        function showComponentInfo(type) {
+            const data = componentData[type];
+            if (!data) return;
+            
+            const infoPanel = document.getElementById('component-info');
+            const specs = data.specs[currentLang];
+            const description = data.description[currentLang];
+            
+            infoPanel.innerHTML = `
+                <div class="p-4 rounded-xl bg-gradient-to-br from-slate-700/50 to-slate-800/50 border border-slate-600/30">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background: ${data.color}20">
+                            ${data.icon}
+                        </div>
+                        <h4 class="text-lg font-bold" style="color: ${data.color}">${data.name}</h4>
+                    </div>
+                    <p class="text-slate-300 text-sm mb-4">${description}</p>
+                    <div class="space-y-1">
+                        <h5 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Specifikimet</h5>
+                        ${specs.map(spec => `
+                            <div class="flex items-center gap-2 text-xs text-slate-400">
+                                <span class="w-1.5 h-1.5 rounded-full" style="background: ${data.color}"></span>
+                                ${spec}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <div class="mt-4 space-y-2">
+                    ${Object.keys(componentData).map(key => `
+                        <button class="component-btn w-full p-3 rounded-xl ${key === type ? 'bg-indigo-600/30 border-indigo-500' : 'bg-slate-700/30 border-slate-600/30'} border text-left hover:bg-indigo-600/20 hover:border-indigo-500/50 smooth-transition flex items-center gap-3" data-component="${key}">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: ${componentData[key].color}20">
+                                <span class="text-lg">${componentData[key].icon}</span>
+                            </div>
+                            <span class="text-sm font-medium">${componentData[key].name.split(' ')[0]}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            
+            // Reattach event listeners
+            document.querySelectorAll('.component-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectComponent(btn.dataset.component));
+            });
+        }
+        
+        function toggleExplodeView() {
+            isExploded = !isExploded;
+            const offset = isExploded ? 2 : 0;
+            
+            // Animate components
+            if (components.cpu) {
+                gsimpleAnimate(components.cpu.position, 'y', isExploded ? 2 : 0.1, 500);
+            }
+            if (components.ram) {
+                gsimpleAnimate(components.ram.position, 'x', isExploded ? 4 : 0, 500);
+            }
+            if (components.storage) {
+                gsimpleAnimate(components.storage.position, 'z', isExploded ? 4 : 0, 500);
+            }
+            if (components.psu) {
+                gsimpleAnimate(components.psu.position, 'z', isExploded ? -5 : 0, 500);
+            }
+        }
+        
+        // Simple animation helper
+        function gsimpleAnimate(obj, prop, target, duration) {
+            const start = obj[prop];
+            const startTime = Date.now();
+            
+            function update() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
+                
+                obj[prop] = start + (target - start) * eased;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            update();
+        }
+        
+        function resetView() {
+            targetRotationX = 0;
+            targetRotationY = 0;
+            cameraDistance = 12;
+            autoRotate = true;
+            
+            if (isExploded) {
+                toggleExplodeView();
+            }
+        }
+        
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (container && camera && renderer) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Auto rotation
+            if (autoRotate) {
+                targetRotationY += 0.003;
+            }
+            
+            // Update camera position
+            camera.position.x = Math.sin(targetRotationY) * Math.cos(targetRotationX) * cameraDistance;
+            camera.position.y = Math.sin(targetRotationX) * cameraDistance + 3;
+            camera.position.z = Math.cos(targetRotationY) * Math.cos(targetRotationX) * cameraDistance;
+            camera.lookAt(0, 0, 0);
+            
+            renderer.render(scene, camera);
+        }
+        
+        // ====================================
+        // CHATBOT FUNCTIONALITY
+        // ====================================
+        
+        function initChatbot() {
+            const chatToggle = document.getElementById('chat-toggle');
+            const chatWindow = document.getElementById('chat-window');
+            const chatIcon = document.getElementById('chat-icon');
+            const closeIcon = document.getElementById('close-icon');
+            const chatForm = document.getElementById('chat-form');
+            const chatInput = document.getElementById('chat-input');
+            const chatMessages = document.getElementById('chat-messages');
+            
+            // Toggle chat window
+            chatToggle.addEventListener('click', () => {
+                chatWindow.classList.toggle('hidden');
+                chatIcon.classList.toggle('hidden');
+                closeIcon.classList.toggle('hidden');
+                
+                if (!chatWindow.classList.contains('hidden') && chatMessages.children.length === 0) {
+                    // Add welcome message
+                    addBotMessage(currentLang === 'sq' 
+                        ? 'Pershendetje! ?? Une jam CPU Assistant. Mund te me pyesni çfaredo rreth komponenteve te kompjuterit!'
+                        : 'Hello! ?? I am CPU Assistant. You can ask me anything about computer components!');
+                }
+            });
+            
+            // Handle form submission
+            chatForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const message = chatInput.value.trim();
+                if (message) {
+                    addUserMessage(message);
+                    chatInput.value = '';
+                    
+                    // Show typing indicator
+                    showTypingIndicator();
+                    
+                    // Process message and respond
+                    setTimeout(() => {
+                        hideTypingIndicator();
+                        const response = processMessage(message);
+                        addBotMessage(response);
+                    }, 800 + Math.random() * 700);
+                }
+            });
+        }
+        
+        function addUserMessage(text) {
+            const chatMessages = document.getElementById('chat-messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'chat-message flex justify-end';
+            msgDiv.innerHTML = `
+                <div class="max-w-[80%] px-4 py-2 rounded-2xl rounded-br-md bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function addBotMessage(text) {
+            const chatMessages = document.getElementById('chat-messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'chat-message flex justify-start';
+            msgDiv.innerHTML = `
+                <div class="flex gap-2 max-w-[85%]">
+                    <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0">
+                        <span class="text-sm">??</span>
+                    </div>
+                    <div class="px-4 py-2 rounded-2xl rounded-bl-md bg-slate-700/80 text-slate-200 text-sm">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function showTypingIndicator() {
+            const chatMessages = document.getElementById('chat-messages');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'chat-message flex justify-start';
+            typingDiv.innerHTML = `
+                <div class="flex gap-2">
+                    <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0">
+                        <span class="text-sm">??</span>
+                    </div>
+                    <div class="px-4 py-3 rounded-2xl rounded-bl-md bg-slate-700/80 flex gap-1">
+                        <span class="typing-dot w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span class="typing-dot w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span class="typing-dot w-2 h-2 rounded-full bg-slate-400"></span>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+        
+        function processMessage(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Check for greetings
+            if (faqDatabase.greetings.some(g => lowerMessage.includes(g))) {
+                return currentLang === 'sq'
+                    ? 'Pershendetje! ?? Si mund t\'ju ndihmoj sot? Pyesni per CPU, RAM, Motherboard, ose çdo komponent tjeter!'
+                    : 'Hello! ?? How can I help you today? Ask about CPU, RAM, Motherboard, or any other component!';
+            }
+            
+            // Search through FAQ
+            for (const q of faqDatabase.questions) {
+                if (q.patterns.some(p => lowerMessage.includes(p))) {
+                    return q.answer[currentLang];
+                }
+            }
+            
+            // Default response
+            return currentLang === 'sq'
+                ? 'Nuk jam i sigurt per kete pyetje. Provoni te pyesni per: CPU, RAM, Motherboard, SSD, PSU, ose GPU. Gjithashtu mund te eksploroni seksionin "Simulimi 3D" per me shume informacion! ???'
+                : 'I\'m not sure about that question. Try asking about: CPU, RAM, Motherboard, SSD, PSU, or GPU. You can also explore the "3D Simulation" section for more information! ???';
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // ====================================
+        // UI INTERACTIONS
+        // ====================================
+        
+        function initUI() {
+            // Mobile menu toggle
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            // Close mobile menu when clicking a link
+            mobileMenu.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                });
+            });
+            
+            // Theme toggle
+            const themeToggle = document.getElementById('theme-toggle');
+            const moonIcon = document.getElementById('moon-icon');
+            const sunIcon = document.getElementById('sun-icon');
+            
+            themeToggle.addEventListener('click', () => {
+                isDarkMode = !isDarkMode;
+                document.documentElement.classList.toggle('dark', isDarkMode);
+                moonIcon.classList.toggle('hidden', !isDarkMode);
+                sunIcon.classList.toggle('hidden', isDarkMode);
+                
+                // Update 3D scene background
+                if (scene) {
+                    scene.background = new THREE.Color(isDarkMode ? 0x0f172a : 0xe2e8f0);
+                }
+            });
+            
+            // Language toggle
+            const langToggle = document.getElementById('lang-toggle');
+            langToggle.addEventListener('click', () => {
+                currentLang = currentLang === 'sq' ? 'en' : 'sq';
+                langToggle.innerHTML = `<span class="text-sm font-medium">${currentLang === 'sq' ? '???? SQ' : '???? EN'}</span>`;
+                
+                // Refresh component info if one is selected
+                if (selectedComponent) {
+                    showComponentInfo(selectedComponent);
+                }
+            });
+            
+            // 3D controls
+            document.getElementById('reset-view')?.addEventListener('click', resetView);
+            document.getElementById('toggle-autorotate')?.addEventListener('click', () => {
+                autoRotate = !autoRotate;
+            });
+            document.getElementById('explode-view')?.addEventListener('click', toggleExplodeView);
+            
+            // Component buttons
+            document.querySelectorAll('.component-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectComponent(btn.dataset.component));
+            });
+            
+            // Contact form
+            const contactForm = document.getElementById('contact-form');
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Show success message
+                const successMsg = document.getElementById('form-success');
+                successMsg.classList.remove('hidden');
+                contactForm.reset();
+                
+                setTimeout(() => {
+                    successMsg.classList.add('hidden');
+                }, 5000);
+            });
+            
+            // Modal
+            const modal = document.getElementById('component-modal');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const closeModalBtn = document.getElementById('close-modal');
+            
+            modalBackdrop?.addEventListener('click', () => modal.classList.add('hidden'));
+            closeModalBtn?.addEventListener('click', () => modal.classList.add('hidden'));
+            
+            // Smooth scroll for navigation
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+            
+            // Active nav link highlighting
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            const observerOptions = {
+                threshold: 0.3
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.id;
+                        navLinks.forEach(link => {
+                            link.classList.remove('text-white', 'bg-slate-800/50');
+                            if (link.getAttribute('href') === `#${id}`) {
+                                link.classList.add('text-white', 'bg-slate-800/50');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+            
+            sections.forEach(section => observer.observe(section));
+        }
+        
+        // ====================================
+        // ELEMENT SDK INTEGRATION
+        // ====================================
+        
+        async function initElementSDK() {
+            if (!window.elementSdk) return;
+            
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange: async (newConfig) => {
+                    config = { ...config, ...newConfig };
+                    
+                    // Update site title
+                    const siteTitle = document.getElementById('site-title');
+                    if (siteTitle) {
+                        siteTitle.textContent = config.site_title || defaultConfig.site_title;
+                    }
+                    
+                    // Update welcome message
+                    const welcomeTitle = document.getElementById('welcome-title');
+                    if (welcomeTitle) {
+                        welcomeTitle.innerHTML = `<span class="gradient-text">${config.welcome_message || defaultConfig.welcome_message}</span>`;
+                    }
+                },
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.primary_color || defaultConfig.primary_color,
+                            set: (value) => {
+                                config.primary_color = value;
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_color || defaultConfig.secondary_color,
+                            set: (value) => {
+                                config.secondary_color = value;
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ['site_title', config.site_title || defaultConfig.site_title],
+                    ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+                ])
+            });
+        }
+        
+        // ====================================
+        // INITIALIZATION
+        // ====================================
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            initElementSDK();
+            initUI();
+            initChatbot();
+            
+            // Initialize 3D scene when simulation section is visible
+            const simulationSection = document.getElementById('simulation');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && !scene) {
+                        init3DScene();
+                        observer.disconnect();
+                    }
+                });
+            }, { threshold: 0.1 });
+            
+            observer.observe(simulationSection);
+            
+            // Also init if user navigates directly to simulation
+            if (window.location.hash === '#simulation') {
+                init3DScene();
+            }
+        });
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d5a0323774d8ee6',t:'MTc3MjM4NzUxMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
